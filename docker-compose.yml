@@ -1,0 +1,63 @@
+version: "3.9"
+
+services:
+
+  backend:
+    build: ./JobScope_Backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./JobScope_Backend:/app
+    depends_on:
+      - postgres
+      - redis   
+
+  ai:
+    build: ./JobScope_AI
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./JobScope_AI:/app
+    depends_on:
+      - mongo
+
+  frontend:
+    build: ./JobScope_Frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./JobScope_Frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+      - ai
+
+  postgres:
+    image: postgres:15
+    container_name: jobscope_postgres
+    environment:
+      POSTGRES_DB: jobportal
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres@211
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  mongo:
+    image: mongo:7
+    container_name: jobscope_mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:  
+    image: redis:7
+    container_name: jobscope_redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  mongo_data:
+  postgres_data:
