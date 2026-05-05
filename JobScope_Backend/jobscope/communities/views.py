@@ -4,12 +4,17 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 
-from .models import Community, Membership, Message, CommentLike, Comment
-from .serializers import CommunitySerializer, MessageSerializer, MembershipSerializer, CommentSerializer
+from .models import Community, Membership, Message, CommentLike, Comment, UserNotification
+from .serializers import CommunitySerializer, MessageSerializer, MembershipSerializer, CommentSerializer, UserNotificationSerializer
 from dashboard.models import UserActivity
 
 from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
+from jobscope.aws_notify import send_email_notification
+
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
 
 
 
@@ -84,6 +89,16 @@ class ApproveCommunityView(APIView):
             community.created_by.id,
             "Your community has been approved"
         )
+
+        users = User.objects.all()
+
+        for user in users:
+
+            UserNotification.objects.create(
+                user=user,
+                title="New Community",
+                message=f"{community.name} is now available"
+            )
 
         channel_layer = get_channel_layer()
         async_to_sync(channel_layer.group_send)(
@@ -693,7 +708,6 @@ class CreateCommentView(APIView):
     def post(self, request, message_id):
 
         try:
-
             message = Message.objects.get(id=message_id)
 
         except Message.DoesNotExist:
@@ -720,9 +734,14 @@ class CreateCommentView(APIView):
 
         if serializer.is_valid():
 
-            serializer.save(
+            comment = serializer.save(
                 user=request.user,
                 message=message
+            )
+
+            send_email_notification(
+                title="New comment",
+                message=f"{request.user.username} commented on your post"
             )
 
             return Response(serializer.data)
@@ -874,3 +893,50 @@ class LikeCommentView(APIView):
             "liked": True,
             "like_count": comment.likes.count()
         })
+    
+
+
+class UserNotificationListView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+
+        from django.utils import timezone
+        from datetime import timedelta
+
+        
+        UserNotification.objects.filter(
+            user=request.user,
+            is_seen=True,
+            seen_at__lt=timezone.now() - timedelta(minutes=10)
+        ).delete()
+
+        notifications = UserNotification.objects.filter(
+            user=request.user
+        ).order_by("-created_at")
+
+        serializer = UserNotificationSerializer(notifications, many=True)
+
+        return Response(serializer.data)
+    
+
+
+class MarkUserNotificationSeenView(APIView):
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, id):
+
+        from django.utils import timezone
+
+        notif = UserNotification.objects.get(
+            id=id,
+            user=request.user
+        )
+
+        notif.is_seen = True
+        notif.seen_at = timezone.now()
+        notif.save()
+
+        return Response({"message": "seen"})

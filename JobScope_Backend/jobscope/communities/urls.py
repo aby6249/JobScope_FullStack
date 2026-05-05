@@ -34,7 +34,9 @@ from .views import (
     MessageCommentsView,
     UpdateCommentView,
     DeleteCommentView,
-    LikeCommentView
+    LikeCommentView,
+    UserNotificationListView,
+    MarkUserNotificationSeenView
 )
 
 
@@ -89,5 +91,9 @@ urlpatterns = [
     path("comment/<int:comment_id>/delete/",DeleteCommentView.as_view()),
 
     path("comment/<int:comment_id>/like/",LikeCommentView.as_view()),
+
+    path("user-notifications/", UserNotificationListView.as_view()),
+
+    path("user-notifications/<int:id>/seen/", MarkUserNotificationSeenView.as_view()),
 
 ]

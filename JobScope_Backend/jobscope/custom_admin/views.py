@@ -287,7 +287,19 @@ class AdminPlatformCreateView(APIView):
 
         if serializer.is_valid():
 
-            serializer.save()
+            platform = serializer.save()
+
+            from communities.models import UserNotification
+            from django.contrib.auth import get_user_model
+
+            User = get_user_model()
+
+            for user in User.objects.all():
+                UserNotification.objects.create(
+                    user=user,
+                    title="New Platform",
+                    message=f"{platform.name} platform added"
+                )
 
             return Response(serializer.data)
 
@@ -431,7 +443,19 @@ class AdminResumeToolCreateView(APIView):
 
         if serializer.is_valid():
 
-            serializer.save()
+            tool = serializer.save()
+
+            from communities.models import UserNotification
+            from django.contrib.auth import get_user_model
+
+            User = get_user_model()
+
+            for user in User.objects.all():
+                UserNotification.objects.create(
+                    user=user,
+                    title="New Resume Tool",
+                    message=f"{tool.name} added"
+                )
 
             return Response(serializer.data)
 

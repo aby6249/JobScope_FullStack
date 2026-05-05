@@ -37,6 +37,7 @@ class RegisterSerializer(serializers.Serializer):
         password = make_password(validated_data['password'])
 
         otp = generate_otp()
+        print(otp)
 
         store_otp_data(email, username, password, otp)
 

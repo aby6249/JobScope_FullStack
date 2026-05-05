@@ -1,12 +1,43 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from django.db.models import Avg
+from django.contrib.auth import get_user_model
 
 from .models import ResumeTool, ResumeToolReview, ResumeToolReaction
 from .serializers import ResumeToolSerializer, ResumeToolReviewSerializer, ResumeToolReactionSerializer
 from dashboard.models import UserActivity
 
+from communities.models import UserNotification
+
+User = get_user_model()
+
+
+class CreateResumeToolView(APIView):
+
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+
+        serializer = ResumeToolSerializer(data=request.data)
+
+        if serializer.is_valid():
+
+            tool = serializer.save()
+
+            for user in User.objects.all():
+
+                UserNotification.objects.create(
+                    user=user,
+                    title="New Resume Tool",
+                    message=f"{tool.name} added"
+                )
+
+            return Response({
+                "message": "Resume tool created successfully"
+            })
+
+        return Response(serializer.errors, status=400)
 
 
 class ResumeToolListView(APIView):

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api/',
+  baseURL: `${import.meta.env.VITE_API_URL}/api/`,
 });
 
 // Add a request interceptor to include the auth token
@@ -80,5 +80,13 @@ export const postResumeToolReaction = (data) => api.post('resume-tools/reaction/
 // Dashboard & Activity Endpoints
 export const getUserDashboard = () => api.get('user/dashboard/');
 export const logActivity = (data) => api.post('activities/log/', data);
+
+// Notification Endpoints
+export const getNotifications = () => api.get('community/user-notifications/');
+export const markNotificationSeen = (id) => api.post(`community/user-notifications/${id}/seen/`, {});
+export const searchRAG = (query, type = '') => {
+  const url = type ? `search/?q=${query}&type=${type}` : `search/?q=${query}`;
+  return api.get(url);
+};
 
 export default api;

@@ -32,14 +32,14 @@ from .views import (
 
 urlpatterns = [
 
-    # dashboard
+
     path(
         "dashboard/",
         AdminDashboardView.as_view()
     ),
 
 
-    # users
+  
     path(
         "users/",
         AdminUserListView.as_view()

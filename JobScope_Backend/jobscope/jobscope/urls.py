@@ -28,6 +28,7 @@ urlpatterns = [
     path("api/community/", include("communities.urls")),
     path("api/admin/", include("custom_admin.urls")),
     path("api/user/",include("dashboard.urls")),
+    path("api/search/", include("search.urls")),
 
 ]
 

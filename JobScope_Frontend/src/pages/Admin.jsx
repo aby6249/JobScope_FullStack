@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { googleLogout } from '@react-oauth/google';
 import { Shield, Users, LogOut, Activity, Database, Settings, Globe, FileText, Loader2, Calendar, MessageSquare, CheckCircle2, Clock } from 'lucide-react';
 import { logout } from '../services/api';
 import api from '../services/api';
@@ -118,6 +119,7 @@ const Admin = () => {
         } catch (err) {
             console.error('Logout failed:', err);
         } finally {
+            googleLogout();
             localStorage.removeItem('user');
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');

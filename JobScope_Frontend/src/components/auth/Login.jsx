@@ -39,7 +39,12 @@ const Login = () => {
         setLoading(true);
         setError('');
         try {
-            const response = await googleLogin({ token: credentialResponse.credential });
+            const token = credentialResponse.credential;
+            if (!token) {
+                throw new Error('No Google credential received');
+            }
+            console.log('Sending token to backend:', token);
+            const response = await googleLogin({ token });
             localStorage.setItem('user', JSON.stringify(response.data));
             // Specifically store tokens separately if needed, but user object usually contains them as per user's provided response
             localStorage.setItem('access_token', response.data.access);
@@ -231,7 +236,6 @@ const Login = () => {
                         <GoogleLogin
                             onSuccess={handleGoogleSuccess}
                             onError={handleGoogleError}
-                            useOneTap
                             width="320px"
                             theme="filled_black"
                             shape="pill"

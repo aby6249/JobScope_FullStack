@@ -1,4 +1,4 @@
-version: "3.9"
+# version: "3.9"
 
 services:
 
@@ -33,7 +33,7 @@ services:
       - ai
 
   postgres:
-    image: postgres:15
+    image: ankane/pgvector
     container_name: jobscope_postgres
     environment:
       POSTGRES_DB: jobportal

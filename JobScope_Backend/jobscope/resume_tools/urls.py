@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import ResumeToolListView, ResumeToolDetailView, CreateResumeToolReviewView, UpdateResumeToolReviewView ,DeleteResumeToolReviewView, ResumeToolReactionView
+from .views import ResumeToolListView, ResumeToolDetailView, CreateResumeToolReviewView, UpdateResumeToolReviewView ,DeleteResumeToolReviewView, ResumeToolReactionView, CreateResumeToolView
 
 
 urlpatterns = [
@@ -10,4 +10,5 @@ urlpatterns = [
     path("resume-tools/review/<int:pk>/update/", UpdateResumeToolReviewView.as_view()),
     path("resume-tools/review/<int:pk>/delete/", DeleteResumeToolReviewView.as_view()),
     path("resume-tools/reaction/", ResumeToolReactionView.as_view()),
+    path("create/", CreateResumeToolView.as_view())
 ]

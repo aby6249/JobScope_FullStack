@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
+import { googleLogout } from '@react-oauth/google';
 import {
     Briefcase,
     Search,
@@ -14,6 +15,7 @@ import {
     Menu,
     X,
     ChevronRight,
+    ArrowRight,
     TrendingUp,
     Clock,
     MapPin,
@@ -21,19 +23,30 @@ import {
     Moon,
     Sparkles
 } from 'lucide-react';
-import { logout, getUserDashboard } from '../services/api';
+import { logout, getUserDashboard, getNotifications } from '../services/api';
 import ProfileDrawer from '../components/layout/ProfileDrawer';
+import NotificationDrawer from '../components/layout/NotificationDrawer';
 import Platforms from '../components/platforms/Platforms';
 import ResumeTools from '../components/resume-tools/ResumeTools';
 import Community from '../components/community/Community';
 import AIAssistant from '../components/ai/AIAssistant';
+import SearchRAG from '../components/search/SearchRAG';
 
 const Home = () => {
     const navigate = useNavigate();
     const location = useLocation();
-    const user = useMemo(() => JSON.parse(localStorage.getItem('user')), []);
+    const [user, setUser] = useState(() => {
+        try {
+            const savedUser = localStorage.getItem('user');
+            return savedUser ? JSON.parse(savedUser) : null;
+        } catch (e) {
+            return null;
+        }
+    });
     const [isSidebarOpen, setIsSidebarOpen] = useState(true);
     const [isProfileDrawerOpen, setIsProfileDrawerOpen] = useState(false);
+    const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = useState(false);
+    const [notifications, setNotifications] = useState([]);
     const [activeTab, setActiveTab] = useState('Dashboard');
     const [isDark, setIsDark] = useState(document.documentElement.classList.contains('dark'));
     const [dashboardData, setDashboardData] = useState({
@@ -44,6 +57,8 @@ const Home = () => {
         recent_community: []
     });
     const [isDashboardLoading, setIsDashboardLoading] = useState(true);
+    const [isSearchOverlayOpen, setIsSearchOverlayOpen] = useState(false);
+    const [isSearchSticky, setIsSearchSticky] = useState(false);
 
     useEffect(() => {
         if (isDark) {
@@ -82,6 +97,25 @@ const Home = () => {
         }
     };
 
+    const fetchNotifications = async () => {
+        try {
+            const res = await getNotifications();
+            setNotifications(res.data);
+        } catch (err) {
+            console.error('Failed to fetch notifications:', err);
+        }
+    };
+
+    useEffect(() => {
+        if (user) {
+            fetchNotifications();
+            const interval = setInterval(fetchNotifications, 60000);
+            return () => clearInterval(interval);
+        }
+    }, [user]);
+
+    const unseenCount = notifications.filter(n => !n.is_seen).length;
+
     // Handle incoming tab state (e.g., from PlatformDetail)
     useEffect(() => {
         if (location.state?.activeTab) {
@@ -100,6 +134,7 @@ const Home = () => {
         } catch (err) {
             console.error('Logout failed:', err);
         } finally {
+            googleLogout();
             localStorage.removeItem('user');
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
@@ -111,6 +146,7 @@ const Home = () => {
 
     const navItems = [
         { icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
+        { icon: <Search size={20} />, label: 'Discovery Search' },
         { icon: <Sparkles size={20} />, label: 'AI Assistant' },
         { icon: <Globe size={20} />, label: 'Platforms' },
         { icon: <FileText size={20} />, label: 'Resume Tools' },
@@ -136,19 +172,73 @@ const Home = () => {
                     </Link>
                 </div>
 
-                {/* Center: Search Bar (Pill) */}
-                <div className="flex-1 flex justify-center max-w-2xl px-4">
-                    <form
-                        onSubmit={(e) => { e.preventDefault(); console.log('Searching dashboard...'); }}
-                        className="relative group w-full hidden md:block"
+                {/* Center: Search Bar (Pill) - Discovery Trigger */}
+                <div className="flex-1 flex justify-center max-w-2xl px-4 relative">
+                    <div
+                        onMouseEnter={() => setIsSearchOverlayOpen(true)}
+                        onMouseLeave={() => {
+                            if (!isSearchSticky) setIsSearchOverlayOpen(false);
+                        }}
+                        className="w-full hidden md:block relative"
                     >
-                        <Search className="absolute left-5 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors" size={18} />
-                        <input
-                            type="text"
-                            placeholder="Find anything..."
-                            className="w-full pl-12 pr-4 py-2.5 bg-muted/10 border border-border rounded-full hover:bg-muted/20 outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary transition-all text-sm font-medium"
-                        />
-                    </form>
+                        <div
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setIsSearchSticky(!isSearchSticky);
+                                setIsSearchOverlayOpen(true);
+                            }}
+                            className={`w-full pl-12 pr-4 py-2.5 bg-muted/10 border rounded-full transition-all text-sm font-medium flex items-center cursor-pointer group ${isSearchSticky || isSearchOverlayOpen ? 'border-primary/50 bg-muted/20' : 'border-border hover:bg-muted/20'}`}
+                        >
+                            <Search className={`absolute left-5 top-1/2 -translate-y-1/2 transition-colors ${isSearchSticky || isSearchOverlayOpen ? 'text-primary' : 'text-muted-foreground group-hover:text-primary'}`} size={18} />
+                            <span className={isSearchSticky || isSearchOverlayOpen ? 'text-foreground' : 'text-muted-foreground'}>Search platforms, tools, communities...</span>
+                        </div>
+
+                        {/* Search Discovery Overlay */}
+                        {isSearchOverlayOpen && (
+                            <div 
+                                className="absolute top-full left-0 right-0 mt-3 p-6 bg-card border border-border rounded-[2rem] shadow-2xl animate-in fade-in slide-in-from-top-4 duration-300 z-[60]"
+                                onClick={(e) => e.stopPropagation()}
+                            >
+                                <div className="flex items-start gap-6">
+                                    <div className="w-20 h-20 bg-primary/10 rounded-[1.5rem] flex items-center justify-center shrink-0">
+                                        <Sparkles className="text-primary" size={32} />
+                                    </div>
+                                    <div className="flex-1">
+                                        <div className="flex items-center justify-between mb-2">
+                                            <h3 className="text-lg font-black font-outfit">AI Discovery Portal</h3>
+                                            {isSearchSticky && (
+                                                <button 
+                                                    onClick={() => {
+                                                        setIsSearchSticky(false);
+                                                        setIsSearchOverlayOpen(false);
+                                                    }}
+                                                    className="p-1 hover:bg-muted rounded-lg transition-colors"
+                                                >
+                                                    <X size={16} />
+                                                </button>
+                                            )}
+                                        </div>
+                                        <p className="text-sm text-muted-foreground font-medium mb-6 leading-relaxed">
+                                            Find exactly what you need with our <span className="text-primary font-bold">RAG-powered discovery search</span>. Platforms, tools, and developer communities tailored for you.
+                                        </p>
+                                        <button
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                console.log('Switching to Discovery Search');
+                                                setActiveTab('Discovery Search');
+                                                setIsSearchOverlayOpen(false);
+                                                setIsSearchSticky(false);
+                                            }}
+                                            className="px-6 py-3 bg-primary text-white rounded-xl font-black text-xs hover:opacity-90 hover:scale-[1.02] active:scale-95 transition-all shadow-lg shadow-primary/20 flex items-center gap-2 group/btn"
+                                        >
+                                            Start Searching <ArrowRight size={14} className="group-hover/btn:translate-x-1 transition-transform" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {/* Right: Actions */}
@@ -158,9 +248,16 @@ const Home = () => {
                         <Search size={20} />
                     </button>
 
-                    <button className="hidden sm:flex p-2.5 rounded-xl bg-muted/10 hover:bg-muted/20 border border-border text-foreground transition-all relative">
-                        <Bell size={20} />
-                        <span className="absolute top-2 right-2 w-2 h-2 bg-primary rounded-full border-2 border-card"></span>
+                    <button
+                        onClick={() => setIsNotificationDrawerOpen(true)}
+                        className="hidden sm:flex p-2.5 rounded-xl bg-muted/10 hover:bg-muted/20 border border-border text-foreground transition-all relative group"
+                    >
+                        <Bell size={20} className="group-hover:animate-swing" />
+                        {unseenCount > 0 && (
+                            <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-card animate-bounce">
+                                {unseenCount}
+                            </span>
+                        )}
                     </button>
 
                     {/* Theme Switcher */}
@@ -187,7 +284,7 @@ const Home = () => {
                             onClick={() => setIsProfileDrawerOpen(true)}
                             className="flex items-center gap-3 p-1.5 pl-4 rounded-2xl bg-muted/10 hover:bg-muted/20 border border-border transition-all"
                         >
-                            <span className="text-sm font-bold hidden md:block">{user.username || user.email.split('@')[0]}</span>
+                            <span className="text-sm font-bold hidden md:block">{user?.username || user?.email?.split('@')[0] || 'User'}</span>
                             <div className="w-9 h-9 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
                                 <User className="text-white" size={18} />
                             </div>
@@ -254,12 +351,6 @@ const Home = () => {
                                                     <span className="relative z-10 flex items-center gap-2">
                                                         <Sparkles className="w-4 h-4" /> Start AI Analysis
                                                     </span>
-                                                </button>
-                                                <button
-                                                    onClick={() => setActiveTab('Dashboard')}
-                                                    className="bg-white/10 backdrop-blur-md border border-white/20 px-8 py-4 rounded-2xl font-black text-sm hover:bg-white/20 transition-all flex items-center gap-2"
-                                                >
-                                                    <Settings size={16} /> AI Settings
                                                 </button>
                                             </div>
                                         </div>
@@ -367,6 +458,8 @@ const Home = () => {
                                 <Community />
                             ) : activeTab === 'AI Assistant' ? (
                                 <AIAssistant />
+                            ) : activeTab === 'Discovery Search' ? (
+                                <SearchRAG />
                             ) : (
                                 <div className="flex flex-col items-center justify-center min-h-[400px] opacity-20">
                                     <h2 className="text-4xl font-black italic">{activeTab} Coming Soon</h2>
@@ -400,6 +493,15 @@ const Home = () => {
                 isOpen={isProfileDrawerOpen}
                 onClose={() => setIsProfileDrawerOpen(false)}
                 onLogout={handleLogout}
+            />
+
+            {/* Notification Drawer Component */}
+            <NotificationDrawer
+                isOpen={isNotificationDrawerOpen}
+                onClose={() => {
+                    setIsNotificationDrawerOpen(false);
+                    fetchNotifications();
+                }}
             />
         </div>
     );

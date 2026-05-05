@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Community, Membership, Message, Notification, Comment, CommentLike
+from .models import Community, Membership, Message, Notification, Comment, CommentLike, UserNotification
 
 
 class CommunitySerializer(serializers.ModelSerializer):
@@ -114,3 +114,12 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_like_count(self, obj):
 
         return obj.likes.count()
+    
+
+
+
+class UserNotificationSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = UserNotification
+        fields = "__all__"

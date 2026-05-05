@@ -1,5 +1,6 @@
 from django.db import models
 from django.conf import settings
+from pgvector.django import VectorField
 
 
 class Community(models.Model):
@@ -20,6 +21,8 @@ class Community(models.Model):
     is_admin_only = models.BooleanField(default=False)
 
     is_deleted = models.BooleanField(default=False)
+
+    embedding = VectorField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -173,3 +176,25 @@ class CommentLike(models.Model):
     def __str__(self):
 
         return f"{self.user} liked {self.comment.id}"
+    
+
+
+class UserNotification(models.Model):
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE
+    )
+
+    title = models.CharField(max_length=255)
+
+    message = models.TextField()
+
+    is_seen = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    seen_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user} - {self.title}"

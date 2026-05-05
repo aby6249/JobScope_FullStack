@@ -19,8 +19,8 @@ class ATSRequest(BaseModel):
 @router.post("/ats-check")
 def analyze_resume(data: ATSRequest):
 
-    resume = data.resume_text.replace("\n", " ").strip()
-    job_desc = data.job_description.replace("\n", " ").strip()
+    resume = data.resume_text.strip()
+    job_desc = data.job_description.strip()
 
     prompt = f"""
     Analyze resume vs job description.
@@ -49,6 +49,21 @@ def analyze_resume(data: ATSRequest):
 
     result = generate_text(prompt)
 
-    cleaned = re.sub(r"```json|```", "", result).strip()
+    # Extract JSON content if AI includes conversational text
+    json_match = re.search(r'(\{.*\})', result, re.DOTALL)
+    if json_match:
+        cleaned = json_match.group(1)
+    else:
+        cleaned = re.sub(r"```json|```", "", result).strip()
 
-    return json.loads(cleaned)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError:
+        # Fallback to a safe error object
+        return {
+            "ats_score": 0,
+            "compatibility": "Error",
+            "missing_skills": [],
+            "recommendation": "Failed to parse AI response",
+            "suggestions": ["Try again with shorter text"]
+        }

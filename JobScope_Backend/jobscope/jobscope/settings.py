@@ -57,9 +57,13 @@ INSTALLED_APPS = [
     'communities.apps.CommunitiesConfig',
     'custom_admin',
     'dashboard',
+    'search',
+    "corsheaders",
+    
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -181,6 +185,8 @@ SIMPLE_JWT = {
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
 
+GROK_API_KEY = env("GROK_API_KEY", default=None)
+
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = os.path.join(BASE_DIR, "media")
@@ -200,3 +206,8 @@ CHANNEL_LAYERS = {
 }
 
 
+
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+]

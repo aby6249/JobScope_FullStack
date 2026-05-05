@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, User, LogOut, Sun, Moon, X, LogIn, ChevronRight, MessageSquare, FileText, Search } from 'lucide-react';
+import { Briefcase, User, LogOut, Sun, Moon, X, LogIn, ChevronRight, MessageSquare, FileText, Search, Bell } from 'lucide-react';
 import ProfileDrawer from './ProfileDrawer';
+import NotificationDrawer from './NotificationDrawer';
+import { getNotifications } from '../../services/api';
 import platformsIllustration from '../../assets/platforms.png';
 import resumeIllustration from '../../assets/resume.png';
 import communityIllustration from '../../assets/community.png';
@@ -19,6 +21,28 @@ const Navbar = ({
     isProfileDrawerOpen,
     setIsProfileDrawerOpen
 }) => {
+    const [isNotificationDrawerOpen, setIsNotificationDrawerOpen] = React.useState(false);
+    const [notifications, setNotifications] = React.useState([]);
+
+    React.useEffect(() => {
+        if (user) {
+            fetchNotifications();
+            const interval = setInterval(fetchNotifications, 60000); // Poll every minute
+            return () => clearInterval(interval);
+        }
+    }, [user]);
+
+    const fetchNotifications = async () => {
+        try {
+            const res = await getNotifications();
+            setNotifications(res.data);
+        } catch (err) {
+            console.error('Failed to fetch notifications in navbar:', err);
+        }
+    };
+
+    const unseenCount = notifications.filter(n => !n.is_seen).length;
+
     return (
         <>
             {/* Navigation */}
@@ -57,6 +81,21 @@ const Navbar = ({
                             {isDark ? <Sun size={20} className="group-hover:rotate-45 transition-transform" /> : <Moon size={20} className="group-hover:-rotate-12 transition-transform" />}
                         </button>
 
+                        {user && (
+                            <button
+                                onClick={() => setIsNotificationDrawerOpen(true)}
+                                className="p-2.5 rounded-xl bg-card border border-border text-foreground transition-all shadow-sm hover:scale-110 hover:shadow-xl hover:shadow-primary/10 hover:border-primary/40 active:scale-95 relative group"
+                                title="Notifications"
+                            >
+                                <Bell size={20} className="group-hover:animate-swing" />
+                                {unseenCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-card animate-bounce">
+                                        {unseenCount}
+                                    </span>
+                                )}
+                            </button>
+                        )}
+
                         {user ? (
                             <div className="flex items-center gap-4">
                                 <button
@@ -66,7 +105,7 @@ const Navbar = ({
                                     <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
                                         <User className="text-white" size={14} />
                                     </div>
-                                    <span className="text-xs font-bold text-foreground">{user.username || user.email.split('@')[0]}</span>
+                                    <span className="text-xs font-bold text-foreground">{user?.username || user?.email?.split('@')[0] || 'User'}</span>
                                 </button>
                                 <button
                                     onClick={handleLogout}
@@ -206,6 +245,15 @@ const Navbar = ({
                 isOpen={isProfileDrawerOpen}
                 onClose={() => setIsProfileDrawerOpen(false)}
                 onLogout={handleLogout}
+            />
+
+            {/* Notification Drawer Component */}
+            <NotificationDrawer
+                isOpen={isNotificationDrawerOpen}
+                onClose={() => {
+                    setIsNotificationDrawerOpen(false);
+                    fetchNotifications(); // Refresh count when closing
+                }}
             />
         </>
     );

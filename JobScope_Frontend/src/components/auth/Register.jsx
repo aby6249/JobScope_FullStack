@@ -31,7 +31,12 @@ const Register = () => {
         setLoading(true);
         setError('');
         try {
-            const response = await googleLogin({ token: credentialResponse.credential });
+            const token = credentialResponse.credential;
+            if (!token) {
+                throw new Error('No Google credential received');
+            }
+            console.log('Sending token to backend:', token);
+            const response = await googleLogin({ token });
             localStorage.setItem('user', JSON.stringify(response.data));
             localStorage.setItem('access_token', response.data.access);
             localStorage.setItem('refresh_token', response.data.refresh);
@@ -241,7 +246,6 @@ const Register = () => {
                         <GoogleLogin
                             onSuccess={handleGoogleSuccess}
                             onError={handleGoogleError}
-                            useOneTap
                             width="320px"
                             theme="filled_black"
                             shape="pill"

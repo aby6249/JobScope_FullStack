@@ -134,14 +134,21 @@ class GoogleLoginView(APIView):
         email= google_user["email"]
         name=google_user["name"]
 
-        user,created= User.objects.get_or_create(
+        user, created = User.objects.get_or_create(
             email=email,
             defaults={
-                "username":name,
+                "username": name,
                 "is_verified": True,
-                "is_active":True
+                "is_active": True,
+                "is_google_user": True
             }
         )
+
+        if not created:
+            user.is_google_user = True
+            user.is_verified = True
+            user.is_active = True
+            user.save()
 
         refresh = RefreshToken.for_user(user)
 

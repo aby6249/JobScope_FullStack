@@ -7,11 +7,10 @@ from django.conf import settings
 from .redis_client import redis_client
 
 
-# otp gen
+
 def generate_otp():
     return str(random.randint(100000, 999999))
 
-# otp storing
 def store_otp_data(email, username, password, otp):
 
     key = f"otp:{email}"
@@ -23,14 +22,12 @@ def store_otp_data(email, username, password, otp):
     }
 
     print(f"OTP: {otp}")
-# redis storing
     redis_client.setex(
         key,
         600,
         json.dumps(data)
     )
 
-# take otp from redis
 def get_otp_data(email):
 
     key = f"otp:{email}"
@@ -43,7 +40,6 @@ def get_otp_data(email):
     return None
 
 
-# delte from redis
 def delete_otp_data(email):
 
     key = f"otp:{email}"
@@ -51,7 +47,6 @@ def delete_otp_data(email):
     redis_client.delete(key)
 
 
-# otp tem
 def send_otp_email(email, otp):
 
     subject = "Your JobScope OTP Code"

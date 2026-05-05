@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { googleLogout } from '@react-oauth/google';
 import { Users, Briefcase, MessageSquare, FileText, ArrowRight } from 'lucide-react';
 import { logout } from '../services/api';
 import Navbar from '../components/layout/Navbar';
@@ -88,6 +89,7 @@ const LandingPage = () => {
         } catch (err) {
             console.error('Logout failed:', err);
         } finally {
+            googleLogout();
             localStorage.removeItem('user');
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');

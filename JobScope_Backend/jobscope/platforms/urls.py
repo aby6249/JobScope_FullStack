@@ -1,5 +1,5 @@
 from django.urls import path
-from .views import PlatformListView, PlatformDetailView, CreateReviewView, UpdateReviewView ,DeleteReviewView, PlatformReactionView
+from .views import PlatformListView, PlatformDetailView, CreateReviewView, UpdateReviewView ,DeleteReviewView, PlatformReactionView, CreatePlatformView
 
 urlpatterns = [
 
@@ -9,4 +9,5 @@ urlpatterns = [
     path("platforms/review/<int:pk>/update/", UpdateReviewView.as_view()),
     path("platforms/review/<int:pk>/delete/", DeleteReviewView.as_view()),
     path("platforms/platform-reaction/", PlatformReactionView.as_view()),
+    path("create/", CreatePlatformView.as_view())
 ]

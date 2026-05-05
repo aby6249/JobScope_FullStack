@@ -1,11 +1,42 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from django.db.models import Avg
+from django.contrib.auth import get_user_model
 
 from .models import JobPlatform, PlatformReview, PlatformReaction
 from .serializers import JobPlatformSerializer, PlatformReviewSerializer, PlatformReactionSerializer
 from dashboard.models import UserActivity
+
+from communities.models import UserNotification
+User = get_user_model()
+
+
+class CreatePlatformView(APIView):
+
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+
+        serializer = JobPlatformSerializer(data=request.data)
+
+        if serializer.is_valid():
+
+            platform = serializer.save()
+
+            for user in User.objects.all():
+
+                UserNotification.objects.create(
+                    user=user,
+                    title="New Platform",
+                    message=f"{platform.name} platform added"
+                )
+
+            return Response({
+                "message": "Platform created successfully"
+            })
+
+        return Response(serializer.errors, status=400)
 
 
 

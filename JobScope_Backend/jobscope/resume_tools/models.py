@@ -1,5 +1,6 @@
 from django.db import models
 from django.conf import settings
+from pgvector.django import VectorField
 
 User = settings.AUTH_USER_MODEL
 
@@ -13,6 +14,8 @@ class ResumeTool(models.Model):
     description = models.TextField(blank=True)
 
     logo = models.ImageField(upload_to="resume_tools/", null=True, blank=True)
+
+    embedding = VectorField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 

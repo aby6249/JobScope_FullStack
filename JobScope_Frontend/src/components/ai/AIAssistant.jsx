@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
-import { Sparkles, FileText, Target, MessageSquare, ArrowLeft, Loader2, Check, X, ChevronRight, Briefcase } from 'lucide-react';
+import { Sparkles, FileText, Target, MessageSquare, ArrowLeft, Loader2, Check, X, ChevronRight, Briefcase, Upload, FileJson } from 'lucide-react';
 
 const AI_BASE_URL = import.meta.env.VITE_AI_URL ? `${import.meta.env.VITE_AI_URL}/ai` : 'http://localhost:8001/ai';
 
@@ -12,7 +12,14 @@ const AIAssistant = () => {
     const [result, setResult] = useState(null);
 
     // Form states
-    const [atsData, setAtsData] = useState({ resume_text: '', job_description: '', user_experience: '2', user_stack: [] });
+    const [atsData, setAtsData] = useState({ 
+        resume_text: '', 
+        job_description: '', 
+        user_experience: '2', 
+        user_stack: [],
+        inputMethod: 'text', // 'text' or 'file'
+        resume_file: null
+    });
     const [clData, setClData] = useState({ name: '', role: '', company: '', skills: [] });
     const [iqData, setIqData] = useState({ role: '', experience: '2', tech_stack: [] });
 
@@ -43,10 +50,30 @@ const AIAssistant = () => {
     const handleAtsSubmit = async () => {
         setIsLoading(true);
         try {
-            const res = await axios.post(`${AI_BASE_URL}/ats-check`, {
-                ...atsData,
-                user_experience: parseInt(atsData.user_experience, 10)
-            });
+            let res;
+            if (atsData.inputMethod === 'text') {
+                res = await axios.post(`${AI_BASE_URL}/ats-check`, {
+                    ...atsData,
+                    resume_text: atsData.resume_text.trim(),
+                    job_description: atsData.job_description.trim(),
+                    user_experience: parseInt(atsData.user_experience, 10)
+                });
+            } else {
+                if (!atsData.resume_file) {
+                    toast.error("Please upload a resume file");
+                    setIsLoading(false);
+                    return;
+                }
+                const formData = new FormData();
+                formData.append("resume_file", atsData.resume_file);
+                formData.append("job_description", atsData.job_description.trim());
+                formData.append("user_experience", parseInt(atsData.user_experience, 10));
+                formData.append("user_stack", atsData.user_stack.join(","));
+
+                res = await axios.post(`${AI_BASE_URL}/ats-check-file`, formData, {
+                    headers: { 'Content-Type': 'multipart/form-data' }
+                });
+            }
             setResult(res.data);
         } catch (err) {
             toast.error(err.response?.data?.detail || "Failed to analyze resume");
@@ -136,7 +163,7 @@ const AIAssistant = () => {
                             </div>
                             <div className="bg-card p-4 rounded-2xl border border-border">
                                 <h3 className="font-bold text-xs uppercase tracking-widest text-muted-foreground mb-2">Recommendation</h3>
-                                <p className="font-black text-sm text-foreground">{result.recommendation}</p>
+                                <p className="font-black text-sm text-foreground whitespace-pre-wrap">{result.recommendation}</p>
                             </div>
                         </div>
 
@@ -172,14 +199,60 @@ const AIAssistant = () => {
         switch (step) {
             case 1:
                 return (
-                    <div className="space-y-4 animate-fade-in w-full">
-                        <label className="text-sm font-black text-foreground uppercase tracking-widest pl-1">Your Resume Content</label>
-                        <textarea
-                            value={atsData.resume_text}
-                            onChange={(e) => setAtsData({ ...atsData, resume_text: e.target.value })}
-                            className="w-full p-4 bg-muted/10 border-2 border-border rounded-2xl outline-none focus:ring-8 focus:ring-primary/5 focus:border-primary transition-all font-medium text-sm text-foreground min-h-[160px] resize-none"
-                            placeholder="Paste your full resume text here..."
-                        />
+                    <div className="space-y-6 animate-fade-in w-full">
+                        <div className="text-[8px] text-muted-foreground opacity-50">V2-FILESUPPORT-DEBUG</div>
+                        {/* Input Method Toggle */}
+                        <div className="flex bg-muted/20 p-1 rounded-2xl border border-border">
+                            <button
+                                onClick={() => setAtsData({ ...atsData, inputMethod: 'text' })}
+                                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${atsData.inputMethod === 'text' ? 'bg-primary text-white shadow-lg' : 'text-muted-foreground hover:bg-muted/30'}`}
+                            >
+                                <FileText size={16} /> Paste Text
+                            </button>
+                            <button
+                                onClick={() => setAtsData({ ...atsData, inputMethod: 'file' })}
+                                className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${atsData.inputMethod === 'file' ? 'bg-primary text-white shadow-lg' : 'text-muted-foreground hover:bg-muted/30'}`}
+                            >
+                                <Upload size={16} /> Upload File
+                            </button>
+                        </div>
+
+                        {atsData.inputMethod === 'text' ? (
+                            <div className="space-y-4">
+                                <label className="text-sm font-black text-foreground uppercase tracking-widest pl-1">Your Resume Content</label>
+                                <textarea
+                                    value={atsData.resume_text}
+                                    onChange={(e) => setAtsData({ ...atsData, resume_text: e.target.value })}
+                                    className="w-full p-4 bg-muted/10 border-2 border-border rounded-2xl outline-none focus:ring-8 focus:ring-primary/5 focus:border-primary transition-all font-medium text-sm text-foreground min-h-[160px] resize-none"
+                                    placeholder="Paste your full resume text here..."
+                                />
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                <label className="text-sm font-black text-foreground uppercase tracking-widest pl-1">Upload Resume (PDF, DOCX, TXT)</label>
+                                <div className="relative group">
+                                    <input
+                                        type="file"
+                                        accept=".pdf,.docx,.txt"
+                                        onChange={(e) => setAtsData({ ...atsData, resume_file: e.target.files[0] })}
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                                    />
+                                    <div className={`w-full p-10 border-2 border-dashed rounded-3xl flex flex-col items-center justify-center gap-4 transition-all ${atsData.resume_file ? 'border-primary bg-primary/5' : 'border-border bg-muted/10 group-hover:border-primary/50 group-hover:bg-muted/20'}`}>
+                                        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${atsData.resume_file ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'}`}>
+                                            {atsData.resume_file ? <Check size={32} /> : <Upload size={32} />}
+                                        </div>
+                                        <div className="text-center">
+                                            <p className="font-black text-sm text-foreground mb-1">
+                                                {atsData.resume_file ? atsData.resume_file.name : "Click or drag to upload"}
+                                            </p>
+                                            <p className="text-xs font-medium text-muted-foreground">
+                                                {atsData.resume_file ? `${(atsData.resume_file.size / 1024).toFixed(1)} KB` : "Supports PDF, DOCX, TXT up to 5MB"}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 );
             case 2:
